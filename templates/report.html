@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<title>接口自动化测试报告</title>
+<style>
+  body { font-family: -apple-system, "Segoe UI", "Microsoft YaHei", sans-serif; margin: 32px; color: #1a202c; background: #f7f9fc; }
+  .wrap { max-width: 1080px; margin: 0 auto; }
+  h1 { font-size: 22px; margin: 0 0 6px; }
+  h2 { font-size: 16px; margin: 28px 0 12px; }
+  .meta { color: #718096; font-size: 13px; }
+  .cards { display: flex; gap: 16px; margin: 20px 0 8px; flex-wrap: wrap; }
+  .card { background: #fff; border: 1px solid #e2e8f0; border-radius: 10px; padding: 14px 20px; min-width: 130px; }
+  .card b { display: block; font-size: 24px; margin-top: 6px; }
+  .pass { color: #1a7f37; }
+  .fail { color: #c0392b; }
+  .warn { color: #b7791f; }
+  table { border-collapse: collapse; width: 100%; font-size: 13px; background: #fff; border: 1px solid #e2e8f0; border-radius: 10px; overflow: hidden; }
+  th, td { border-bottom: 1px solid #edf2f7; padding: 9px 12px; text-align: left; vertical-align: top; }
+  th { background: #f8fafc; color: #4a5568; font-weight: 600; }
+  .ok { background: #f0fff4; }
+  .no { background: #fff5f5; }
+  code, pre { font-size: 12px; color: #4a5568; word-break: break-all; white-space: pre-wrap; }
+  .bar { height: 8px; background: #edf2f7; border-radius: 4px; overflow: hidden; width: 120px; display: inline-block; vertical-align: middle; }
+  .bar span { display: block; height: 100%; background: #1a7f37; }
+  .bar.mid span { background: #b7791f; }
+  .bar.low span { background: #c0392b; }
+  details { background: #fff; border: 1px solid #e2e8f0; border-radius: 10px; padding: 12px 16px; margin-bottom: 10px; }
+  summary { cursor: pointer; font-size: 13px; }
+  .empty { color: #1a7f37; font-size: 13px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>接口自动化测试报告</h1>
+  <p class="meta">生成时间 {{ summary.time }}　｜　总耗时 {{ summary.duration }} ms　｜　用例由 Excel 驱动，框架自动执行</p>
+
+  <div class="cards">
+    <div class="card">总用例<b>{{ summary.total }}</b></div>
+    <div class="card">通过<b class="pass">{{ summary.passed }}</b></div>
+    <div class="card">失败<b class="fail">{{ summary.failed }}</b></div>
+    <div class="card">通过率<b class="{{ 'pass' if summary.pass_rate >= 95 else ('warn' if summary.pass_rate >= 80 else 'fail') }}">{{ summary.pass_rate }}%</b></div>
+    <div class="card">总耗时<b>{{ summary.duration }} ms</b></div>
+  </div>
+
+  <h2>按系统统计</h2>
+  <table>
+    <tr><th>系统</th><th>用例数</th><th>通过</th><th>失败</th><th>通过率</th></tr>
+    {% for s in summary.systems %}
+    <tr>
+      <td>{{ s.name }}（{{ s.key }}）</td>
+      <td>{{ s.total }}</td>
+      <td class="pass">{{ s.passed }}</td>
+      <td class="{{ 'fail' if s.failed else '' }}">{{ s.failed }}</td>
+      <td><span class="bar {{ '' if s.pass_rate >= 95 else ('mid' if s.pass_rate >= 80 else 'low') }}"><span style="width: {{ s.pass_rate }}%"></span></span> {{ s.pass_rate }}%</td>
+    </tr>
+    {% endfor %}
+  </table>
+
+  <h2>用例明细</h2>
+  <table>
+    <tr><th>编号</th><th>标题</th><th>系统</th><th>接口</th><th>状态码</th><th>耗时 ms</th><th>结果</th><th>说明</th></tr>
+    {% for r in results %}
+    <tr class="{{ 'ok' if r.passed else 'no' }}">
+      <td>{{ r.id }}</td>
+      <td>{{ r.title }}</td>
+      <td>{{ r.system }}</td>
+      <td>{{ r.method }} {{ r.path }}</td>
+      <td>{{ r.status_code if r.status_code is not none else '-' }}</td>
+      <td>{{ r.elapsed }}</td>
+      <td>{{ '通过' if r.passed else '失败' }}</td>
+      <td>{{ r.reason }}<br><code>{{ r.response_snippet }}</code></td>
+    </tr>
+    {% endfor %}
+  </table>
+
+  <h2>失败详情</h2>
+  {% set failed = results | rejectattr("passed") | list %}
+  {% if failed %}
+    {% for r in failed %}
+    <details>
+      <summary><span class="fail">{{ r.id }} {{ r.title }}</span> — {{ r.reason }}</summary>
+      <pre>{{ r.response_snippet }}</pre>
+    </details>
+    {% endfor %}
+  {% else %}
+    <p class="empty">全部通过</p>
+  {% endif %}
+</div>
+</body>
+</html>
