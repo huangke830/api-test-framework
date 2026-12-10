@@ -1,5 +1,7 @@
 # 接口自动化测试框架
 
+[![CI](https://github.com/huangke830/api-test-framework/actions/workflows/ci.yml/badge.svg)](https://github.com/huangke830/api-test-framework/actions/workflows/ci.yml)
+
 配置驱动的接口测试框架：用例写在 Excel 里，框架自动发请求、做断言、生成 HTML 报告，失败时返回非 0 退出码，可直接接入 CI。新增用例不改代码，新增被测系统不改执行引擎。
 
 ## 功能
