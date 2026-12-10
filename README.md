@@ -18,7 +18,7 @@ api-test-framework/
 ├── config.py              被测系统配置（base_url / headers / cookies / timeout）
 ├── cases.xlsx             用例配置，一行一条
 ├── runner.py              执行引擎：读 Excel、发请求、断言、汇总
-├── report.py              报告生成器：junit 风格的 HTML 报告
+├── report.py              报告生成器：把执行结果渲染成 HTML
 ├── templates/report.html  报告模板
 ├── mock_server.py         本地 Mock 服务，供 CI / 离线演示
 ├── requirements.txt       依赖
