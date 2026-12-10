@@ -98,7 +98,7 @@ def get_field(payload, dotted):
     return current
 
 
-def check_response(case, resp):
+def check_response(case, resp, elapsed):
     try:
         expected_code = int(float(case.get("expect_code")))
     except (TypeError, ValueError):
@@ -110,6 +110,20 @@ def check_response(case, resp):
     keyword = str(case.get("expect_keyword") or "").strip()
     if keyword and keyword not in resp.text:
         return False, f"响应未包含关键字 [{keyword}]"
+
+    absent_raw = str(case.get("expect_absent") or "").replace("，", ",").strip()
+    for banned in (s.strip() for s in absent_raw.split(",")):
+        if banned and banned in resp.text:
+            return False, f"响应不应包含 [{banned}]"
+
+    max_ms = case.get("max_ms")
+    if max_ms is not None and str(max_ms).strip() != "":
+        try:
+            limit = float(max_ms)
+        except (TypeError, ValueError):
+            return False, f"max_ms 非法: {max_ms!r}"
+        if elapsed > limit:
+            return False, f"耗时 {elapsed}ms 超过上限 {limit:g}ms"
 
     expect_fields = parse_json_field(case.get("expect_fields"), "expect_fields")
     if expect_fields:
@@ -160,7 +174,7 @@ def run_case(case):
         result["elapsed"] = round((time.perf_counter() - start) * 1000, 1)
         result["status_code"] = resp.status_code
         result["response_snippet"] = resp.text[:300]
-        result["passed"], result["reason"] = check_response(case, resp)
+        result["passed"], result["reason"] = check_response(case, resp, result["elapsed"])
     except Exception as exc:  # 单条用例失败不影响其他用例
         result["elapsed"] = round((time.perf_counter() - start) * 1000, 1)
         result["reason"] = f"请求异常: {type(exc).__name__}: {exc}"
