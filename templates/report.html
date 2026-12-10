@@ -5,7 +5,7 @@
 <title>接口自动化测试报告</title>
 <style>
   body { font-family: -apple-system, "Segoe UI", "Microsoft YaHei", sans-serif; margin: 32px; color: #1a202c; background: #f7f9fc; }
-  .wrap { max-width: 1080px; margin: 0 auto; }
+  .wrap { max-width: 1180px; margin: 0 auto; }
   h1 { font-size: 22px; margin: 0 0 6px; }
   h2 { font-size: 16px; margin: 28px 0 12px; }
   .meta { color: #718096; font-size: 13px; }
@@ -26,8 +26,18 @@
   .bar.mid span { background: #b7791f; }
   .bar.low span { background: #c0392b; }
   details { background: #fff; border: 1px solid #e2e8f0; border-radius: 10px; padding: 12px 16px; margin-bottom: 10px; }
+  details pre { max-height: 320px; overflow: auto; background: #f8fafc; padding: 10px; border-radius: 6px; }
   summary { cursor: pointer; font-size: 13px; }
   .empty { color: #1a7f37; font-size: 13px; }
+  .panel { display: flex; gap: 24px; align-items: center; background: #fff; border: 1px solid #e2e8f0; border-radius: 10px; padding: 16px 20px; }
+  .donut { width: 132px; height: 132px; border-radius: 50%; position: relative; flex: none; }
+  .donut::after { content: ""; position: absolute; inset: 32px; background: #fff; border-radius: 50%; }
+  .legend { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 8px 24px; font-size: 13px; flex: 1; }
+  .legend i { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 8px; }
+  .kv { display: grid; grid-template-columns: 90px 1fr; gap: 4px 12px; font-size: 12px; margin: 10px 0; }
+  .kv span { color: #718096; }
+  .trend { background: #fff; border: 1px solid #e2e8f0; border-radius: 10px; padding: 14px 18px; }
+  .trend svg { display: block; width: 100%; height: auto; }
 </style>
 </head>
 <body>
@@ -43,6 +53,18 @@
     <div class="card">总耗时<b>{{ summary.duration }} ms</b></div>
   </div>
 
+  {% if summary.failed %}
+  <h2>失败分类</h2>
+  <div class="panel">
+    <div class="donut" style="background: {{ donut }}"></div>
+    <div class="legend">
+      {% for item in legend %}
+      <div><i style="background: {{ item.color }}"></i>{{ item.name }}　{{ item.count }} 条（{{ item.pct }}%）</div>
+      {% endfor %}
+    </div>
+  </div>
+  {% endif %}
+
   <h2>按系统统计</h2>
   <table>
     <tr><th>系统</th><th>用例数</th><th>通过</th><th>失败</th><th>通过率</th></tr>
@@ -57,9 +79,24 @@
     {% endfor %}
   </table>
 
+  {% if history | length >= 2 %}
+  <h2>通过率趋势（最近 {{ history | length }} 次）</h2>
+  <div class="trend">
+    <svg viewBox="0 0 {{ trend_w }} {{ trend_h }}" preserveAspectRatio="none" role="img" aria-label="通过率趋势">
+      <polyline points="{{ trend_points }}" fill="none" stroke="#2b6cb0" stroke-width="2" />
+    </svg>
+    <table style="margin-top: 10px">
+      <tr><th>时间</th><th>用例</th><th>通过</th><th>通过率</th></tr>
+      {% for h in history[-5:] | reverse %}
+      <tr><td>{{ h.time }}</td><td>{{ h.total }}</td><td class="pass">{{ h.passed }}</td><td>{{ h.pass_rate }}%</td></tr>
+      {% endfor %}
+    </table>
+  </div>
+  {% endif %}
+
   <h2>用例明细</h2>
   <table>
-    <tr><th>编号</th><th>标题</th><th>系统</th><th>接口</th><th>状态码</th><th>耗时 ms</th><th>结果</th><th>说明</th></tr>
+    <tr><th>编号</th><th>标题</th><th>系统</th><th>接口</th><th>状态码</th><th>耗时 ms</th><th>失败分类</th><th>结果</th><th>说明</th></tr>
     {% for r in results %}
     <tr class="{{ 'ok' if r.passed else 'no' }}">
       <td>{{ r.id }}</td>
@@ -68,8 +105,9 @@
       <td>{{ r.method }} {{ r.path }}</td>
       <td>{{ r.status_code if r.status_code is not none else '-' }}</td>
       <td>{{ r.elapsed }}</td>
+      <td>{{ r.category if not r.passed else '-' }}</td>
       <td>{{ '通过' if r.passed else '失败' }}</td>
-      <td>{{ r.reason }}<br><code>{{ r.response_snippet }}</code></td>
+      <td>{{ r.reason }}</td>
     </tr>
     {% endfor %}
   </table>
@@ -79,8 +117,17 @@
   {% if failed %}
     {% for r in failed %}
     <details>
-      <summary><span class="fail">{{ r.id }} {{ r.title }}</span> — {{ r.reason }}</summary>
-      <pre>{{ r.response_snippet }}</pre>
+      <summary><b class="fail">{{ r.id }} {{ r.title }}</b>　—　[{{ r.category }}] {{ r.reason }}</summary>
+      <div class="kv">
+        <span>请求</span><code>{{ r.method }} {{ r.url }}</code>
+        <span>请求体</span><code>{{ r.request_body if r.request_body else '-' }}</code>
+        <span>期望状态码</span><code>{{ r.expect_code if r.expect_code is not none else '未填写' }}</code>
+        <span>实际状态码</span><code>{{ r.status_code if r.status_code is not none else '未收到响应' }}</code>
+        <span>耗时</span><code>{{ r.elapsed }} ms</code>
+        <span>失败分类</span><code>{{ r.category }}</code>
+      </div>
+      <p class="meta" style="margin: 10px 0 4px">完整响应</p>
+      <pre>{{ r.response_body if r.response_body else '（无响应体）' }}</pre>
     </details>
     {% endfor %}
   {% else %}
